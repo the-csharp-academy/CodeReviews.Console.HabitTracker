@@ -73,17 +73,18 @@ public class HabitLogController
 
     public void ListHabitLogs()
     {
-        var habitLogs = _habitLogRepository.Read();
+        var habitLogs = _habitLogRepository.ReadFull();
         
         var table = new Table();
         table.AddColumn("ID");
-        table.AddColumn("HabitId");
+        table.AddColumn("Name");
+        table.AddColumn("Unit");
         table.AddColumn("Occurrences");
         table.AddColumn("OccurenceDate");
 
         foreach (var habitLog in habitLogs)
         {
-            table.AddRow(habitLog.Id.ToString(), habitLog.HabitId.ToString(), habitLog.Occurrences.ToString(),
+            table.AddRow(habitLog.Id.ToString(), habitLog.Name, habitLog.Unit, habitLog.Occurrences.ToString(),
                 habitLog.OccurrenceDate.ToString());
         }
         

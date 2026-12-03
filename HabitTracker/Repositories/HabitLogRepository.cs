@@ -1,4 +1,5 @@
 ﻿using HabitTracker.Database;
+using HabitTracker.Dtos;
 using HabitTracker.Models;
 
 namespace HabitTracker.Repositories;
@@ -55,6 +56,24 @@ public class HabitLogRepository : RepositoryBase
         });
 
         return habitLogs;
+    }
+
+    public List<HabitLogDto> ReadFull()
+    {
+        string selectHabitLogsSql = """
+                                    SELECT hl.Id, h.Name, h.Unit, hl.Occurrences, hl.OccurrenceDate FROM HabitLogs hl
+                                    JOIN Habits h on h.Id = hl.HabitId;
+                                    """;
+        var habitLogDtos = ExecuteQuery<HabitLogDto>(selectHabitLogsSql, reader => new HabitLogDto
+        {
+            Id = Convert.ToInt32(reader.GetString(0)),
+            Name = reader.GetString(1),
+            Unit = reader.GetString(2),
+            Occurrences = Convert.ToInt32(reader.GetString(3)),
+            OccurrenceDate = DateOnly.FromDateTime(Convert.ToDateTime(reader.GetString(4))),
+        });
+
+        return habitLogDtos;
     }
     
     public HabitLog? Read(int id)
