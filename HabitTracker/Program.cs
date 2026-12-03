@@ -1,8 +1,8 @@
 ﻿using HabitTracker;
 using HabitTracker.Database;
 
-DatabaseInitialization dbInit = new DatabaseInitialization();
+var dbInit = new DatabaseInitialization();
 dbInit.CreateDatabase();
 
-UserInterface userInterface = new UserInterface();
+var userInterface = new UserInterface();
 userInterface.MainMenu();

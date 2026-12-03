@@ -5,7 +5,7 @@ namespace HabitTracker.Repositories;
 
 public class RepositoryBase : DatabaseConfiguration
 {
-    public void ExecuteCommand(string sql, (string Name, object Value)[] parameters)
+    protected void ExecuteCommand(string sql, (string Name, object Value)[] parameters)
     {
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
@@ -18,7 +18,7 @@ public class RepositoryBase : DatabaseConfiguration
         command.ExecuteNonQuery();
     }
 
-    public void ExecuteBulkCommand(string sql, (string Name, object Value)[][] parameters)
+    protected void ExecuteBulkCommand(string sql, (string Name, object Value)[][] parameters)
     {
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
@@ -44,7 +44,7 @@ public class RepositoryBase : DatabaseConfiguration
         transaction.Commit();
     }
 
-    public List<T> ExecuteQuery<T>(string sql, Func<SqliteDataReader, T> map, (string Name, object Value)[]? parameters = null)
+    protected List<T> ExecuteQuery<T>(string sql, Func<SqliteDataReader, T> map, (string Name, object Value)[]? parameters = null)
     {
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
@@ -57,17 +57,17 @@ public class RepositoryBase : DatabaseConfiguration
         
         using var reader = command.ExecuteReader();
 
-        List<T> entities = new List<T>();
-        if(reader.HasRows)
-            while (reader.Read())
-            {
-                entities.Add(map(reader));
-            }
+        var entities = new List<T>();
+        if (!reader.HasRows) return entities;
+        while (reader.Read())
+        {
+            entities.Add(map(reader));
+        }
 
         return entities;
     }
 
-    public T? ExecuteQueryReturnSingle<T>(string sql, Func<SqliteDataReader, T> map,
+    protected T? ExecuteQueryReturnSingle<T>(string sql, Func<SqliteDataReader, T> map,
         (string Name, object Value)[]? parameters = null)
     {
         using var connection = new SqliteConnection(_connectionString);
@@ -80,13 +80,10 @@ public class RepositoryBase : DatabaseConfiguration
                 command.Parameters.AddWithValue(parameter.Name, parameter.Value);
         
         using var reader = command.ExecuteReader();
-        
-        if(reader.HasRows && reader.Read())
-        {
-            var entity = map(reader);
-            return entity;
-        }
 
-        return default;
+        if (!reader.HasRows || !reader.Read()) return default;
+        var entity = map(reader);
+        return entity;
+
     }
 }

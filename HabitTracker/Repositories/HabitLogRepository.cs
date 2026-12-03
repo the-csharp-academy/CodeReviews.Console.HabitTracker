@@ -1,5 +1,4 @@
-﻿using HabitTracker.Database;
-using HabitTracker.Dtos;
+﻿using HabitTracker.Dtos;
 using HabitTracker.Models;
 
 namespace HabitTracker.Repositories;
@@ -8,10 +7,10 @@ public class HabitLogRepository : RepositoryBase
 {
     public void Create(HabitLog habitLog)
     {
-        string insertHabitLogSql = """
-                                   INSERT INTO HabitLogs (HabitId, Occurrences, OccurrenceDate)
-                                   VALUES (@habitId, @occurrences, @date);
-                                   """;
+        const string insertHabitLogSql = """
+                                         INSERT INTO HabitLogs (HabitId, Occurrences, OccurrenceDate)
+                                         VALUES (@habitId, @occurrences, @date);
+                                         """;
 
         (string Name, object Value)[] parameters =
         [
@@ -25,10 +24,10 @@ public class HabitLogRepository : RepositoryBase
     
     public void BulkCreate(List<HabitLog> habitLogs)
     {
-        string insertHabitSql = """
-                                INSERT INTO HabitLogs (HabitId, Occurrences, OccurrenceDate)
-                                VALUES (@habitId, @occurrences, @date);
-                                """;
+        const string insertHabitSql = """
+                                      INSERT INTO HabitLogs (HabitId, Occurrences, OccurrenceDate)
+                                      VALUES (@habitId, @occurrences, @date);
+                                      """;
 
         var parameterSets = habitLogs.Select(habitLog =>
             new (string Name, object Value)[]
@@ -43,9 +42,9 @@ public class HabitLogRepository : RepositoryBase
 
     public List<HabitLog> Read()
     {
-        string selectHabitLogsSql = """
-                                    SELECT * FROM HabitLogs;
-                                    """;
+        const string selectHabitLogsSql = """
+                                          SELECT * FROM HabitLogs;
+                                          """;
 
         var habitLogs = ExecuteQuery<HabitLog>(selectHabitLogsSql, reader => new HabitLog
         {
@@ -60,10 +59,10 @@ public class HabitLogRepository : RepositoryBase
 
     public List<HabitLogDto> ReadFull()
     {
-        string selectHabitLogsSql = """
-                                    SELECT hl.Id, h.Name, h.Unit, hl.Occurrences, hl.OccurrenceDate FROM HabitLogs hl
-                                    JOIN Habits h on h.Id = hl.HabitId;
-                                    """;
+        const string selectHabitLogsSql = """
+                                          SELECT hl.Id, h.Name, h.Unit, hl.Occurrences, hl.OccurrenceDate FROM HabitLogs hl
+                                          JOIN Habits h on h.Id = hl.HabitId;
+                                          """;
         var habitLogDtos = ExecuteQuery<HabitLogDto>(selectHabitLogsSql, reader => new HabitLogDto
         {
             Id = Convert.ToInt32(reader.GetString(0)),
@@ -78,10 +77,10 @@ public class HabitLogRepository : RepositoryBase
     
     public HabitLog? Read(int id)
     {
-        string selectHabitLogsSql = """
-                                 SELECT * FROM HabitLogs
-                                 WHERE Id = @Id;
-                                 """;
+        const string selectHabitLogsSql = """
+                                          SELECT * FROM HabitLogs
+                                          WHERE Id = @Id;
+                                          """;
         
         (string Name, object Value)[] parameters =
         [
@@ -101,11 +100,11 @@ public class HabitLogRepository : RepositoryBase
 
     public void Update(HabitLog habitLog)
     {
-        string updateHabitLogSql = """
-                                   UPDATE HabitLogs
-                                   SET HabitId = @habitId, Occurrences = @occurrences, OccurrenceDate = @date
-                                   WHERE Id = @id;
-                                   """;
+        const string updateHabitLogSql = """
+                                         UPDATE HabitLogs
+                                         SET HabitId = @habitId, Occurrences = @occurrences, OccurrenceDate = @date
+                                         WHERE Id = @id;
+                                         """;
         (string Name, object Value)[] parameters =
         [
             ("@id", habitLog.Id),
@@ -119,10 +118,10 @@ public class HabitLogRepository : RepositoryBase
 
     public void Delete(int id)
     {
-        string deleteHabitLogSql = """
-                                DELETE FROM HabitLogs
-                                WHERE Id = @Id;
-                                """;
+        const string deleteHabitLogSql = """
+                                         DELETE FROM HabitLogs
+                                         WHERE Id = @Id;
+                                         """;
         
         (string Name, object Value)[] parameters =
         [

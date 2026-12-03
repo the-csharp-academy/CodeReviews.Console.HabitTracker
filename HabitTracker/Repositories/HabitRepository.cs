@@ -1,5 +1,4 @@
-﻿using HabitTracker.Database;
-using HabitTracker.Models;
+﻿using HabitTracker.Models;
 
 namespace HabitTracker.Repositories;
 
@@ -7,10 +6,10 @@ public class HabitRepository : RepositoryBase
 {
     public void Create(Habit habit)
     {
-        string insertHabitSql = """
-                                INSERT INTO Habits (Name, Unit)
-                                VALUES (@Name, @Unit);
-                                """;
+        const string insertHabitSql = """
+                                      INSERT INTO Habits (Name, Unit)
+                                      VALUES (@Name, @Unit);
+                                      """;
         
         (string Name, object Value)[] parameters =
         [
@@ -23,10 +22,10 @@ public class HabitRepository : RepositoryBase
 
     public void BulkCreate(List<Habit> habits)
     {
-        string insertHabitSql = """
-                                INSERT INTO Habits (Name, Unit)
-                                VALUES (@Name, @Unit);
-                                """;
+        const string insertHabitSql = """
+                                      INSERT INTO Habits (Name, Unit)
+                                      VALUES (@Name, @Unit);
+                                      """;
 
         var parameterSets = habits.Select(habit =>
             new (string Name, object Value)[]
@@ -40,9 +39,9 @@ public class HabitRepository : RepositoryBase
 
     public List<Habit> Read()
     {
-        string selectHabitsSql = """
-                                 SELECT * FROM Habits;
-                                 """;
+        const string selectHabitsSql = """
+                                       SELECT * FROM Habits;
+                                       """;
 
         var habits = ExecuteQuery<Habit>(selectHabitsSql, reader => new Habit
         {
@@ -56,11 +55,11 @@ public class HabitRepository : RepositoryBase
 
     public Habit? Read(int id)
     {
-        string selectHabitsSql = """
-                                 SELECT * FROM Habits
-                                 WHERE Id = @Id;
-                                 """;
-        
+        const string selectHabitsSql = """
+                                       SELECT * FROM Habits
+                                       WHERE Id = @Id;
+                                       """;
+
         (string Name, object Value)[] parameters =
         [
             ("@Id", id),
@@ -78,11 +77,11 @@ public class HabitRepository : RepositoryBase
 
     public void Update(Habit habit)
     {
-        string updateHabitSql = """
-                                UPDATE Habits
-                                SET Name = @Name, Unit = @Unit
-                                WHERE Id = @Id;
-                                """;
+        const string updateHabitSql = """
+                                      UPDATE Habits
+                                      SET Name = @Name, Unit = @Unit
+                                      WHERE Id = @Id;
+                                      """;
 
         (string Name, object Value)[] parameters =
         [
@@ -96,10 +95,10 @@ public class HabitRepository : RepositoryBase
 
     public void Delete(int id)
     {
-        string deleteHabitSql = """
-                                DELETE FROM Habits
-                                WHERE Id = @Id;
-                                """;
+        const string deleteHabitSql = """
+                                      DELETE FROM Habits
+                                      WHERE Id = @Id;
+                                      """;
         
         (string Name, object Value)[] parameters =
         [

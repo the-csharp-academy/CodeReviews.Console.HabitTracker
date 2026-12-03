@@ -11,23 +11,23 @@ public class DatabaseInitialization : DatabaseConfiguration
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
 
-        string createHabitsTableSql = """
-                                      CREATE TABLE IF NOT EXISTS Habits (
-                                      Id INTEGER PRIMARY KEY AUTOINCREMENT,
-                                      Name TEXT NOT NULL,
-                                      Unit TEXT NOT NULL
-                                      );
-                                      """;
+        const string createHabitsTableSql = """
+                                            CREATE TABLE IF NOT EXISTS Habits (
+                                            Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                                            Name TEXT NOT NULL,
+                                            Unit TEXT NOT NULL
+                                            );
+                                            """;
         
-        string createHabitLogsTableSql = """
-                                         CREATE TABLE IF NOT EXISTS HabitLogs (
-                                         Id INTEGER PRIMARY KEY AUTOINCREMENT,
-                                         HabitId INTEGER NOT NULL,
-                                         Occurrences INTEGER NOT NULL,
-                                         OccurrenceDate TEXT NOT NULL,
-                                         FOREIGN KEY (HabitId) REFERENCES Habits(Id)
-                                         );
-                                         """;
+        const string createHabitLogsTableSql = """
+                                               CREATE TABLE IF NOT EXISTS HabitLogs (
+                                               Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                                               HabitId INTEGER NOT NULL,
+                                               Occurrences INTEGER NOT NULL,
+                                               OccurrenceDate TEXT NOT NULL,
+                                               FOREIGN KEY (HabitId) REFERENCES Habits(Id) ON DELETE CASCADE
+                                               );
+                                               """;
         
         using var createHabitsTableCommand = new SqliteCommand(createHabitsTableSql, connection);
         createHabitsTableCommand.ExecuteNonQuery();
@@ -38,7 +38,7 @@ public class DatabaseInitialization : DatabaseConfiguration
         SeedDatabase();
     }
 
-    private void SeedDatabase()
+    private static void SeedDatabase()
     {
         var habitRepository = new HabitRepository();
 

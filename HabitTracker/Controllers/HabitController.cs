@@ -1,5 +1,4 @@
-﻿using HabitTracker.Database;
-using HabitTracker.Exceptions;
+﻿using HabitTracker.Helpers;
 using HabitTracker.Models;
 using HabitTracker.Repositories;
 using Spectre.Console;
@@ -8,38 +7,33 @@ namespace HabitTracker.Controllers;
 
 public class HabitController
 {
-    private readonly HabitRepository _habitRepository = new HabitRepository();
+    private readonly HabitRepository _habitRepository = new();
     public void AddHabit()
     {
-        var habit = new Habit();
-        habit.Name = AnsiConsole.Ask<string>("Enter the [green]habit name[/]:");
-        habit.Unit = AnsiConsole.Ask<string>("Enter the [green]habit unit of measurement[/]:");
-        
+        var habit = new Habit
+        {
+            Name = AnsiConsole.Ask<string>("Enter the [green]habit name[/]:"),
+            Unit = AnsiConsole.Ask<string>("Enter the [green]habit unit of measurement[/]:")
+        };
+
         _habitRepository.Create(habit);
     }
 
     public void UpdateHabit()
     {
-        var habit = new Habit();
-        int id = habit.Id = AnsiConsole.Ask<int>("Enter the [green]habit ID[/] to update:");
+        var habit = HabitChooseHelper.ChooseHabit();
         
-        if (_habitRepository.Read(id) is null)
-            throw new NotFoundException(nameof(Habit), id);
-        
-        habit.Name = AnsiConsole.Ask<string>("Enter the [green]habit name[/]:");
-        habit.Unit = AnsiConsole.Ask<string>("Enter the [green]habit unit of measurement[/]:");
+        habit.Name = AnsiConsole.Ask<string>("Enter the new [green]habit name[/]:");
+        habit.Unit = AnsiConsole.Ask<string>("Enter the new [green]habit unit of measurement[/]:");
         
         _habitRepository.Update(habit);
     }
 
     public void DeleteHabit()
     {
-        var id = AnsiConsole.Ask<int>("Enter the [green]habit ID[/] to delete:");
-
-        if (_habitRepository.Read(id) is null)
-            throw new NotFoundException(nameof(Habit), id);
+        var habit = HabitChooseHelper.ChooseHabit();
         
-        _habitRepository.Delete(id);
+        _habitRepository.Delete(habit.Id);
     }
 
     public void ListHabits()

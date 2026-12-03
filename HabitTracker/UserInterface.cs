@@ -1,6 +1,5 @@
 ﻿using HabitTracker.Controllers;
 using HabitTracker.Enums;
-using HabitTracker.Exceptions;
 using Spectre.Console;
 
 namespace HabitTracker;
@@ -47,7 +46,7 @@ public class UserInterface
         } while (!Exit());
     }
 
-    private bool Exit()
+    private static bool Exit()
     {
         var exit = AnsiConsole.Prompt(
             new SelectionPrompt<string>()
@@ -79,7 +78,7 @@ public class UserInterface
         ExecuteEntityAction(entity, _habitController.DeleteHabit, _habitLogController.DeleteHabitLog);
     }
 
-    private void ExecuteEntityAction(Entity entity, Action habitAction, Action habitLogAction)
+    private static void ExecuteEntityAction(Entity entity, Action habitAction, Action habitLogAction)
     {
         switch (entity)
         {
@@ -92,7 +91,7 @@ public class UserInterface
         }
     }
 
-    private void ExecuteOperation(Action operation)
+    private static void ExecuteOperation(Action operation)
     {
         try
         {

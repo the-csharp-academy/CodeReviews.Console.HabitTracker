@@ -1,12 +1,10 @@
-﻿using Microsoft.Data.Sqlite;
-
-namespace HabitTracker.Database;
+﻿namespace HabitTracker.Database;
 
 public class DatabaseConfiguration
 {
     protected readonly string _connectionString;
-    
-    public DatabaseConfiguration()
+
+    protected DatabaseConfiguration()
     {
         _connectionString = "Data Source=HabitTracker.db; Foreign Keys=True";
     }

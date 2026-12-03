@@ -1,5 +1,5 @@
-﻿using HabitTracker.Database;
-using HabitTracker.Exceptions;
+﻿using HabitTracker.Exceptions;
+using HabitTracker.Helpers;
 using HabitTracker.Models;
 using HabitTracker.Repositories;
 using Spectre.Console;
@@ -13,17 +13,21 @@ public class HabitLogController
 
     public void AddHabitLog()
     {
+        var habits = _habitRepository.Read();
+
+        var habit = AnsiConsole.Prompt(new SelectionPrompt<Habit>()
+            .Title("Select habit to log")
+            .PageSize(10)
+            .UseConverter(h => $"{h.Id}. {h.Name} ({h.Unit})")
+            .AddChoices(habits));
+        
         var habitLog = new HabitLog
         {
-            HabitId = AnsiConsole.Ask<int>("Enter [green]habit id[/]: ")
+            HabitId = habit.Id,
+            Occurrences = AnsiConsole.Ask<int>("Enter [green]occurence count[/]: "),
+            OccurrenceDate = AnsiConsole.Ask<DateOnly>("Enter [green]date[/] int format 'yyyy-mm-dd': ")
         };
 
-        if (_habitLogRepository.Read(habitLog.HabitId) is null)
-            throw new NotFoundException(nameof(Habit), habitLog.HabitId);
-        
-        habitLog.Occurrences = AnsiConsole.Ask<int>("Enter [green]occurence count[/]: ");
-        habitLog.OccurrenceDate = AnsiConsole.Ask<DateOnly>("Enter [green]date[/] int format 'yyyy-mm-dd': ");
-        
         if(habitLog.OccurrenceDate.Year != DateTime.Now.Year)
             throw new ArgumentOutOfRangeException(
                 nameof(habitLog.OccurrenceDate), 
@@ -35,18 +39,12 @@ public class HabitLogController
 
     public void UpdateHabitLog()
     {
-        var habitLog = new HabitLog
-        {
-            Id = AnsiConsole.Ask<int>("Enter [green]id[/]: ")
-        };
+        var habitLogDto = HabitLogChooseHelper.ChooseHabitLog();
 
-        if (_habitLogRepository.Read(habitLog.Id) is null)
-            throw new NotFoundException(nameof(HabitLog), habitLog.Id);
+        var habitLog = _habitLogRepository.Read(habitLogDto.Id);
         
-        habitLog.HabitId = AnsiConsole.Ask<int>("Enter [green]habit id[/]: ");
-        
-        if (_habitRepository.Read(habitLog.HabitId) is null)
-            throw new NotFoundException(nameof(Habit), habitLog.HabitId);
+        if (habitLog is null)
+            throw new NotFoundException(nameof(HabitLog), habitLogDto.Id);
         
         habitLog.Occurrences = AnsiConsole.Ask<int>("Enter [green]occurence count[/]: ");
         
@@ -56,19 +54,16 @@ public class HabitLogController
             throw new ArgumentOutOfRangeException(
                 nameof(habitLog.OccurrenceDate), 
                 habitLog.OccurrenceDate, 
-                $"The date must be in the current year ({DateTime.Now.Year}).");
+                $"The date must be in the current year ({now.Year}).");
 
         _habitLogRepository.Update(habitLog);
     }
 
     public void DeleteHabitLog()
     {
-        var id = AnsiConsole.Ask<int>("Enter [green]log id[/]: ");
+        var habitLogDto = HabitLogChooseHelper.ChooseHabitLog();
 
-        if (_habitLogRepository.Read(id) is null)
-            throw new NotFoundException(nameof(HabitLog), id);
-
-        _habitLogRepository.Delete(id);
+        _habitLogRepository.Delete(habitLogDto.Id);
     }
 
     public void ListHabitLogs()
