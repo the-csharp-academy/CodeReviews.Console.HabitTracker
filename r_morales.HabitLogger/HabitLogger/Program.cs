@@ -101,6 +101,7 @@ void CreateHabit()
 
     Console.WriteLine("\nPlease enter the date of occurrence (Format dd-MM)");
     DateOnly date;
+    
     while (!DateOnly.TryParseExact(Console.ReadLine(), "dd-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out date))
     {
         Console.WriteLine("Please enter a valid date in dd-MM format");
