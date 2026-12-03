@@ -13,7 +13,7 @@ public static class HabitChooseHelper
         var habits = _habitRepository.Read();
 
         return AnsiConsole.Prompt(new SelectionPrompt<Habit>()
-            .Title("Select habit to update")
+            .Title("Select habit")
             .PageSize(10)
             .UseConverter(h => $"{h.Id}. {h.Name} ({h.Unit})")
             .AddChoices(habits));

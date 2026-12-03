@@ -13,7 +13,7 @@ public static class HabitLogChooseHelper
         var habitLogDtos = _habitLogRepository.ReadFull();
 
         return AnsiConsole.Prompt(new SelectionPrompt<HabitLogDto>()
-            .Title("Select habit log to update")
+            .Title("Select habit log")
             .PageSize(10)
             .UseConverter(h => $"{h.Id}. {h.Name} ({h.Unit}) {h.Occurrences} {h.OccurrenceDate}")
             .AddChoices(habitLogDtos));

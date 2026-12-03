@@ -13,8 +13,6 @@ public class UserInterface
     {
         do
         {
-            Console.Clear();
-
             var entityChoice = AnsiConsole.Prompt(
                 new SelectionPrompt<Entity>()
                     .Title("[yellow]Choose entity to operate on[/]")
@@ -42,6 +40,7 @@ public class UserInterface
             }
             
             Console.Clear();
+            Console.Write("\x1b[3J");
             
         } while (!Exit());
     }

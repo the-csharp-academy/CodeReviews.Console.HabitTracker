@@ -9,17 +9,10 @@ namespace HabitTracker.Controllers;
 public class HabitLogController
 {
     private readonly HabitLogRepository _habitLogRepository = new();
-    private readonly HabitRepository _habitRepository = new();
 
     public void AddHabitLog()
     {
-        var habits = _habitRepository.Read();
-
-        var habit = AnsiConsole.Prompt(new SelectionPrompt<Habit>()
-            .Title("Select habit to log")
-            .PageSize(10)
-            .UseConverter(h => $"{h.Id}. {h.Name} ({h.Unit})")
-            .AddChoices(habits));
+        var habit = HabitChooseHelper.ChooseHabit();
         
         var habitLog = new HabitLog
         {
