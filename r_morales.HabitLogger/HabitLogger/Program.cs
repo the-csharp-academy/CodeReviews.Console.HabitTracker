@@ -1,366 +1,394 @@
-﻿using Microsoft.Data.Sqlite;
-using System.Globalization;
-using HabitLogger.Habit;
+﻿using System.Globalization;
+using Microsoft.Data.Sqlite;
 
-string dbFileName = "habit.db";
+const string ConnectionString = "Data Source=habit.db;Foreign Keys=True";
 
-CreateTableIfNoneExist();
-HandleMenuUserInput();
-
-void CreateTableIfNoneExist()
+try
 {
-    using var connection = new SqliteConnection($"Data Source={dbFileName}");
-    connection.Open();
+    InitializeDatabase();
+}
+catch (SqliteException ex)
+{
+    Console.WriteLine($"Could not initialize the database: {ex.Message}");
+    return;
+}
 
-    var command = connection.CreateCommand();
+RunMenu();
+
+void InitializeDatabase()
+{
+    using var connection = new SqliteConnection(ConnectionString);
     try
     {
-        command.CommandText = @"SELECT * FROM habit;";
+        connection.Open();
+
+        using var command = connection.CreateCommand();
+        command.CommandText = @"
+        CREATE TABLE IF NOT EXISTS habits (
+            HabitId INTEGER PRIMARY KEY AUTOINCREMENT,
+            HabitName TEXT NOT NULL COLLATE NOCASE UNIQUE
+                CHECK (length(trim(HabitName)) > 0)
+        );
+
+        CREATE TABLE IF NOT EXISTS records (
+            RecordId INTEGER PRIMARY KEY AUTOINCREMENT,
+            HabitId INTEGER NOT NULL,
+            Quantity INTEGER NOT NULL CHECK (Quantity > 0),
+            OcurrenceDate TEXT NOT NULL,
+            FOREIGN KEY (HabitId) REFERENCES habits(HabitId)
+        );";
         command.ExecuteNonQuery();
     }
-    catch
+    catch (SqliteException e)
     {
-        Console.WriteLine("No table found.");
-        try
-        {
-            Console.WriteLine("Creating Table.");
-            command.CommandText = @"CREATE TABLE habit(HabitName TEXT, QuantityPerDay INT, Date DATE);";
-            command.ExecuteNonQuery();
-        }
-        catch (SqliteException e)
-        {
-            Console.WriteLine(e.Message);
-        }
-    }
-    finally
-    {
-        command.Dispose();
-        connection.Dispose();
+        Console.WriteLine(e.Message);
     }
 }
 
-void HandleMenuUserInput()
+void RunMenu()
 {
-    Console.WriteLine("Wellcome to the Habit Logger App!");
-    Console.WriteLine("\nWhat would you like to do?\n");
-    Console.WriteLine("\t1 - Create new habit");
-    Console.WriteLine("\t2 - Get existing habits");
-    Console.WriteLine("\t3 - Update existing habit");
-    Console.WriteLine("\t4 - Delete existing habit");
-    Console.WriteLine("\t5 - Exit Application");
-
-    int userInput;
-    while(!int.TryParse(Console.ReadLine(), out userInput) || userInput <= 0 || userInput > 5)
+    while (true)
     {
-        Console.WriteLine("Please Enter a valid option");
-    }
+        ClearConsole();
 
-    switch (userInput)
-    {
-        case 1:
-            Console.Clear();
-            Console.WriteLine("Creating new habit");
-            CreateHabit();
-            break;
-        case 2:
-            Console.Clear();
-            Console.WriteLine("Getting existing habits");
-            GetHabits();
-            break;
-        case 3:
-            Console.WriteLine("Updating existing habit");
-            UpdateHabit();
-            break;
-        case 4:
-            Console.WriteLine("Deleting existing habit");
-            DeleteHabit();
-            break;
-        case 5:
-            Console.WriteLine("Exitting the Application");
-            break;
-    }
-}
+        Console.WriteLine("Welcome to the Habit Logger App!");
+        Console.WriteLine("\nWhat would you like to do?");
+        Console.WriteLine("\n\t1 - Create habit");
+        Console.WriteLine("\t2 - View habits");
+        Console.WriteLine("\t3 - Update habit");
+        Console.WriteLine("\t4 - Delete habit");
+        Console.WriteLine("\t5 - Add record");
+        Console.WriteLine("\t6 - View records");
+        Console.WriteLine("\t7 - Update record");
+        Console.WriteLine("\t8 - Delete record");
+        Console.WriteLine("\t9 - Exit\n");
 
-void HandleUserConfirmation()
-{
-    Console.WriteLine("\nPress any key to continue");
-    Console.ReadKey();
+        var choice = ReadInt("Choose an option: ", 1, 9);
+        if (choice == 9)
+        {
+            Console.WriteLine("\nGoodbye!");
+            return;
+        }
+
+        ClearConsole();
+
+        switch (choice)
+        {
+            case 1: CreateHabit(); break;
+            case 2: ViewHabits(); break;
+            case 3: UpdateHabit(); break;
+            case 4: DeleteHabit(); break;
+            case 5: AddRecord(); break;
+            case 6: ViewRecords(); break;
+            case 7: UpdateRecord(); break;
+            case 8: DeleteRecord(); break;
+        }
+
+        Pause();
+    }
 }
 
 void CreateHabit()
 {
-    Console.WriteLine("\nPlease enter the name of the habit");
-    string? name = $"{Console.ReadLine()}";
+    Console.Write("Habit name: ");
+    var name = Console.ReadLine()?.Trim();
 
-    Console.WriteLine("\nPlease enter the number of times it was done");
-    int userInput;
-    while (!int.TryParse(Console.ReadLine(), out userInput) || userInput <= 0)
+    if (string.IsNullOrWhiteSpace(name))
     {
-        Console.WriteLine("Please enter a positive number greater than 0");
+        Console.WriteLine("Habit name cannot be empty.");
+        return;
     }
-
-    Console.WriteLine("\nPlease enter the date of occurrence (Format dd-MM)");
-    DateOnly date;
-    
-    while (!DateOnly.TryParseExact(Console.ReadLine(), "dd-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out date))
-    {
-        Console.WriteLine("Please enter a valid date in dd-MM format");
-    }
-
-    string dateTime = $"{date:dd-MM}";
-    var habit = new Habit(name, userInput, dateTime);
-
-    using var connection = new SqliteConnection($"Data Source={dbFileName}");
-    connection.Open();
-
-    using var command = connection.CreateCommand();
-    command.CommandText ="INSERT INTO habit(HabitName, QuantityPerDay, Date) VALUES($name, $quantity, $date);";
-    command.Parameters.AddWithValue("$name", habit.habitName);
-    command.Parameters.AddWithValue("$quantity", habit.quantityPerDay);
-    command.Parameters.AddWithValue("$date", habit.dateTime);
 
     try
     {
-        command.ExecuteNonQuery();
-    }
-    catch(SqliteException e)
-    {
-        Console.WriteLine(e.Message);
-    }
-    finally
-    {
-        command.Dispose();
-        connection.Dispose();
-    }
+        using var connection = new SqliteConnection(ConnectionString);
+        connection.Open();
 
-    HandleUserConfirmation();
-    Console.Clear();
-    HandleMenuUserInput();
+        using var command = connection.CreateCommand();
+        command.CommandText = "INSERT INTO habits (HabitName) VALUES ($name);";
+        command.Parameters.AddWithValue("$name", name);
+        command.ExecuteNonQuery();
+
+        Console.WriteLine("Habit created.");
+    }
+    catch (SqliteException ex)
+    {
+        Console.WriteLine($"Could not create habit: {ex.Message}");
+    }
 }
 
-void GetHabits()
+bool ViewHabits()
 {
-    using var connection = new SqliteConnection($"Data Source={dbFileName}");
-    connection.Open();
-
-    using var command = connection.CreateCommand();
-    command.CommandText = "SELECT * FROM habit;";
-    using var reader = command.ExecuteReader();
-    while (reader.Read())
+    try
     {
-        Console.WriteLine($"\t\n{reader.GetString(0)} | {reader.GetInt32(1)} | {reader.GetString(2)}");
-    }
+        using var connection = new SqliteConnection(ConnectionString);
+        connection.Open();
 
-    HandleUserConfirmation();
-    Console.Clear();
-    HandleMenuUserInput();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT HabitId, HabitName FROM habits ORDER BY HabitId ASC;";
+
+        using var reader = command.ExecuteReader();
+        var found = false;
+        while (reader.Read())
+        {
+            found = true;
+            Console.WriteLine($"Habit {reader.GetInt32(0)} | {reader.GetString(1)}");
+        }
+
+        if (!found)
+            Console.WriteLine("No habits found. Returning to the main menu.");
+
+        return found;
+    }
+    catch (SqliteException)
+    {
+        Console.WriteLine("Could not retrieve habits. Returning to the main menu.");
+        return false;
+    }
 }
 
 void UpdateHabit()
 {
-    using var connection = new SqliteConnection($"Data Source={dbFileName}");
-    connection.Open();
+    if (!ViewHabits()) return;
+    var habitId = ReadInt("Habit ID to rename: ", 1, int.MaxValue);
 
-    Console.WriteLine("\nPlease enter the name of the habit you wish to modify");
-    string? name = Console.ReadLine();
+    Console.Write("New habit name: ");
+    var newName = Console.ReadLine()?.Trim();
 
-    Console.WriteLine("\nPlease enter the date of the habit you wish to modify");
-    string? date = Console.ReadLine();
-
-    using var command = connection.CreateCommand();
-    command.CommandText = "SELECT * FROM habit WHERE HabitName = $name AND Date = $date";
-    command.Parameters.AddWithValue("$name", name);
-    command.Parameters.AddWithValue("$date", date);
-
-    int quantity = 0;
-
-    try
+    if (string.IsNullOrWhiteSpace(newName))
     {
-        using var reader = command.ExecuteReader();
-        if (reader.HasRows)
-        {
-            while (reader.Read())
-            {
-                name = reader.GetString(0);
-                quantity = reader.GetInt32(1);
-                date = reader.GetString(2);
-                Console.WriteLine($"\t\n{name} | {quantity} | {date}");
-            }
-        }
-        else
-        {
-            Console.WriteLine("Habit not found");
-            HandleUserConfirmation();
-            Console.Clear();
-            HandleMenuUserInput();
-            return;
-        }
-    }
-    catch (SqliteException e)
-    {
-        Console.WriteLine(e.Message);
-        HandleUserConfirmation();
-        Console.Clear();
-        HandleMenuUserInput();
+        Console.WriteLine("Habit name cannot be empty.");
         return;
     }
-    
-    bool correctInput = false;
-    Console.WriteLine("\nPlease enter what field you wish to update: n - Name | q - Quantity | d - Date");
-
-    string? newName = name;
-    int newQuantity = quantity;
-    string? newDate = date;
-
-    while (!correctInput)
-    {
-        string? userInput = Console.ReadLine();
-        switch (userInput)
-        {
-            case "n":
-                correctInput = true;
-                Console.WriteLine("\nInput a new name for this habit");
-                newName = Console.ReadLine();
-                break;
-            case "q":
-                correctInput = true;
-                Console.WriteLine("\nPlease enter the number of times it was done");
-                int input;
-                while (!int.TryParse(Console.ReadLine(), out input) || input <= 0)
-                {
-                    Console.WriteLine("Please enter a positive number greater than 0");
-                }
-                newQuantity = input;
-                break;
-            case "d":
-                correctInput = true;
-                Console.WriteLine("\nPlease enter the date of occurrence (Format dd-MM)");
-                DateOnly dateOnly;
-                while (!DateOnly.TryParseExact(Console.ReadLine(), "dd-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out dateOnly))
-                {
-                    Console.WriteLine("Please enter a valid date in dd-MM format");
-                }
-                newDate = $"{dateOnly:dd-MM}";
-                break;
-        }
-
-        if (!correctInput) Console.WriteLine("\nPlease input a valid option");
-    }
-
-    command.CommandText = $"UPDATE habit SET HabitName = $newName, QuantityPerDay = $newQuantity, Date = $newDate WHERE HabitName = $name AND QuantityPerDay = $quantity AND Date = $date;";
-    command.Parameters.Clear();
-    command.Parameters.AddWithValue("$name", name);
-    command.Parameters.AddWithValue("$quantity", quantity);
-    command.Parameters.AddWithValue("$date", date);
-    command.Parameters.AddWithValue("$newName", newName);
-    command.Parameters.AddWithValue("$newQuantity", newQuantity);
-    command.Parameters.AddWithValue("$newDate", newDate);
 
     try
     {
-        command.ExecuteNonQuery();
-    }
-    catch(Exception e)
-    {
-        Console.WriteLine(e.Message);
-    }
-    finally
-    {
-        command.Dispose();
-        connection.Dispose();
-    }
+        using var connection = new SqliteConnection(ConnectionString);
+        connection.Open();
 
-    HandleUserConfirmation();
-    Console.Clear();
-    HandleMenuUserInput();
+        using var command = connection.CreateCommand();
+        command.CommandText = @"
+            UPDATE habits
+            SET HabitName = $name
+            WHERE HabitId = $habitId;";
+        command.Parameters.AddWithValue("$name", newName);
+        command.Parameters.AddWithValue("$habitId", habitId);
+
+        Console.WriteLine(command.ExecuteNonQuery() == 0 ? "Habit not found." : "Habit updated.");
+    }
+    catch (SqliteException ex)
+    {
+        Console.WriteLine($"Could not update habit: {ex.Message}");
+    }
 }
 
 void DeleteHabit()
 {
-    using var connection = new SqliteConnection($"Data Source={dbFileName}");
-    connection.Open();
+    if (!ViewHabits()) return;
+    var habitId = ReadInt("Habit ID to delete: ", 1, int.MaxValue);
 
-    Console.WriteLine("\nPlease enter the name of the habit you wish to delete");
-    string? name = Console.ReadLine();
-
-    Console.WriteLine("\nPlease enter the date of the habit you wish to delete");
-    string? date = Console.ReadLine();
-
-    using var command = connection.CreateCommand();
-    command.CommandText = "SELECT * FROM habit WHERE HabitName = $name AND Date = $date";
-    command.Parameters.AddWithValue("$name", name);
-    command.Parameters.AddWithValue("$date", date);
-
-    int quantity = 0;
+    Console.Write("Delete this habit and all its records? (y/n): ");
+    if (!string.Equals(Console.ReadLine(), "y", StringComparison.OrdinalIgnoreCase))
+        return;
 
     try
     {
-        using var reader = command.ExecuteReader();
-        if (reader.HasRows)
+        using var connection = new SqliteConnection(ConnectionString);
+        connection.Open();
+
+        using var transaction = connection.BeginTransaction();
+
+        using (var deleteRecords = connection.CreateCommand())
         {
-            while (reader.Read())
+            deleteRecords.Transaction = transaction;
+            deleteRecords.CommandText = "DELETE FROM records WHERE HabitId = $habitId;";
+            deleteRecords.Parameters.AddWithValue("$habitId", habitId);
+            deleteRecords.ExecuteNonQuery();
+        }
+
+        using (var deleteHabit = connection.CreateCommand())
+        {
+            deleteHabit.Transaction = transaction;
+            deleteHabit.CommandText = "DELETE FROM habits WHERE HabitId = $habitId;";
+            deleteHabit.Parameters.AddWithValue("$habitId", habitId);
+
+            if (deleteHabit.ExecuteNonQuery() == 0)
             {
-                name = reader.GetString(0);
-                quantity = reader.GetInt32(1);
-                date = reader.GetString(2);
-                Console.WriteLine($"\t\n{name} | {quantity} | {date}");
+                transaction.Rollback();
+                Console.WriteLine("Habit not found.");
+                return;
             }
         }
-        else
-        {
-            Console.WriteLine("Habit not found");
-            HandleUserConfirmation();
-            Console.Clear();
-            HandleMenuUserInput();
-            return;
-        }
+
+        transaction.Commit();
+        Console.WriteLine("Habit and its records deleted.");
     }
-    catch (SqliteException e)
+    catch (SqliteException ex)
     {
-        Console.WriteLine(e.Message);
-        HandleUserConfirmation();
+        Console.WriteLine($"Could not delete habit: {ex.Message}");
+    }
+}
+
+void AddRecord()
+{
+    if (!ViewHabits()) return;
+    var habitId = ReadInt("Habit ID: ", 1, int.MaxValue);
+    var date = ReadDate("Occurrence date (dd-MM): ");
+    var quantity = ReadInt("Quantity: ", 1, int.MaxValue);
+
+    try
+    {
+        using var connection = new SqliteConnection(ConnectionString);
+        connection.Open();
+
+        using var command = connection.CreateCommand();
+        command.CommandText = @"
+            INSERT INTO records (HabitId, Quantity, OcurrenceDate)
+            VALUES ($habitId, $quantity, $date);";
+
+        command.Parameters.AddWithValue("$habitId", habitId);
+        command.Parameters.AddWithValue("$quantity", quantity);
+        command.Parameters.AddWithValue("$date", date);
+        command.ExecuteNonQuery();
+
+        Console.WriteLine("Record added.");
+    }
+    catch (SqliteException ex)
+    {
+        Console.WriteLine($"Could not add record: {ex.Message}");
+    }
+}
+
+bool ViewRecords()
+{
+    try
+    {
+        using var connection = new SqliteConnection(ConnectionString);
+        connection.Open();
+
+        using var command = connection.CreateCommand();
+        command.CommandText = @"
+            SELECT r.RecordId, h.HabitName, r.Quantity, r.OcurrenceDate
+            FROM records r
+            JOIN habits h ON h.HabitId = r.HabitId
+            ORDER BY r.OcurrenceDate, h.HabitName;";
+
+        using var reader = command.ExecuteReader();
+        var found = false;
+
+        while (reader.Read())
+        {
+            found = true;
+            Console.WriteLine(
+                $"Record {reader.GetInt32(0)} | {reader.GetString(1)} | " +
+                $"{reader.GetInt32(2)} | {reader.GetString(3)}");
+        }
+
+        if (!found)
+            Console.WriteLine("No records found. Returning to the main menu.");
+
+        return found;
+    }
+    catch (SqliteException)
+    {
+        Console.WriteLine("Could not retrieve records. Returning to the main menu.");
+        return false;
+    }
+}
+
+void UpdateRecord()
+{
+    if (!ViewRecords()) return;
+    var recordId = ReadInt("Record ID to update: ", 1, int.MaxValue);
+    var quantity = ReadInt("New quantity: ", 1, int.MaxValue);
+    var date = ReadDate("New occurrence date (dd-MM): ");
+
+    try
+    {
+        using var connection = new SqliteConnection(ConnectionString);
+        connection.Open();
+
+        using var command = connection.CreateCommand();
+        command.CommandText = @"
+            UPDATE records
+            SET Quantity = $quantity, OcurrenceDate = $date
+            WHERE RecordId = $recordId;";
+
+        command.Parameters.AddWithValue("$quantity", quantity);
+        command.Parameters.AddWithValue("$date", date);
+        command.Parameters.AddWithValue("$recordId", recordId);
+
+        Console.WriteLine(command.ExecuteNonQuery() == 0 ? "Record not found." : "Record updated.");
+    }
+    catch (SqliteException ex)
+    {
+        Console.WriteLine($"Could not update record: {ex.Message}");
+    }
+}
+
+void DeleteRecord()
+{
+    if (!ViewRecords()) return;
+    var recordId = ReadInt("Record ID to delete: ", 1, int.MaxValue);
+
+    try
+    {
+        using var connection = new SqliteConnection(ConnectionString);
+        connection.Open();
+
+        using var command = connection.CreateCommand();
+        command.CommandText = "DELETE FROM records WHERE RecordId = $recordId;";
+        command.Parameters.AddWithValue("$recordId", recordId);
+
+        Console.WriteLine(command.ExecuteNonQuery() == 0
+            ? "Record not found."
+            : "Record deleted.");
+    }
+    catch (SqliteException ex)
+    {
+        Console.WriteLine($"Could not delete record: {ex.Message}");
+    }
+}
+
+int ReadInt(string prompt, int minimum, int maximum)
+{
+    while (true)
+    {
+        Console.Write(prompt);
+        if (int.TryParse(Console.ReadLine(), out var value) &&
+            value >= minimum && value <= maximum)
+            return value;
+
+        Console.WriteLine($"Enter a number from {minimum} to {maximum}.");
+    }
+}
+
+string ReadDate(string prompt)
+{
+    while (true)
+    {
+        Console.Write(prompt);
+        if (DateOnly.TryParseExact(
+                Console.ReadLine(),
+                "dd-MM",
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.None,
+                out var date))
+            return date.ToString("dd-MM", CultureInfo.InvariantCulture);
+
+        Console.WriteLine("Enter a valid date in dd-MM format.");
+    }
+}
+
+void ClearConsole()
+{
+    if (!Console.IsOutputRedirected)
         Console.Clear();
-        HandleMenuUserInput();
-        return;
-    }
+}
 
-    Console.WriteLine("Do you want to delete this habit? (y/n)");
-    bool correctInput = false;
-    while (!correctInput)
-    {
-        string? input = Console.ReadLine();
-        switch (input)
-        {
-            case "y":
-                correctInput = true;
-                command.Parameters.Clear();
-                command.CommandText = "DELETE FROM habit WHERE HabitName = $name AND QuantityPerDay = $quantity AND Date = $date";
-                command.Parameters.AddWithValue("$name", name);
-                command.Parameters.AddWithValue("$quantity", quantity);
-                command.Parameters.AddWithValue("$date", date);
-
-                try
-                {
-                    command.ExecuteNonQuery();
-                    Console.WriteLine("Deleting habit.");
-                }
-                catch (SqliteException e)
-                {
-                    Console.WriteLine(e.Message);
-                }
-
-                break;
-            case "n":
-                correctInput = true;
-                break;
-        }
-
-        if (!correctInput) Console.WriteLine("\nPlease input a valid option");
-    }
-
-    command.Dispose();
-    connection.Dispose();
-    HandleUserConfirmation();
-    Console.Clear();
-    HandleMenuUserInput();
+void Pause()
+{
+    Console.WriteLine("\nPress any key to return to the menu...");
+    if (!Console.IsInputRedirected)
+        Console.ReadKey(intercept: true);
 }
