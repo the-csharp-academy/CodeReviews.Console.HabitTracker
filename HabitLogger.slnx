@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="HabitLoggerLibrary/HabitLoggerLibrary.csproj" />
+  <Project Path="HabitLogger/HabitLogger.csproj" />
+</Solution>
